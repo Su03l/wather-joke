@@ -1,65 +1,109 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
 
 export default function Home() {
+  const [city, setCity] = useState("");
+  const [progress, setProgress] = useState(0);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [intervalId, setIntervalId] = useState<NodeJS.Timeout | null>(null);
+  
+  const mainBlue = "#14213d"; // dark blue
+  const softBg = "#f5f7fb"; // soft, easy for eyes
+  const barBg = "#dde6f1"; // light blue grey
+  const white = "#fff";
+
+  const getProgressText = (p: number) => {
+    if (p < 25) return "working !!!!";
+    if (p < 50) return "connecting to server";
+    if (p < 75) return "deep search";
+    return "finalizing results";
+  };
+
+  const handleSearch = () => {
+    setProgress(0);
+    setIsSearching(true);
+    setShowModal(false);
+    if (intervalId) clearInterval(intervalId);
+    const id = setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(id);
+          setIsSearching(false);
+          setShowModal(true);
+          return 100;
+        }
+        return prev + 1;
+      });
+    }, 25);
+    setIntervalId(id);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div style={{ minHeight: "100vh", background: softBg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+      <div style={{
+        background: white,
+        border: `2px solid ${mainBlue}`,
+        padding: 36,
+        borderRadius: 18,
+        boxShadow: "0 10px 48px rgba(20,33,61,0.12)",
+        minWidth: 350,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        transition: "box-shadow .2s",
+      }}>
+        <h1 style={{ fontSize: 36, fontWeight: "bold", marginBottom: 24, color: mainBlue, letterSpacing: 1 }}>Weather Predictor</h1>
+        <label htmlFor="cityinput" style={{ fontSize: 20, marginBottom: 8, color: mainBlue, fontWeight: 500 }}>Enter the name of city</label>
+        <input
+          id="cityinput"
+          type="text"
+          value={city}
+          onChange={(e) => setCity(e.target.value)}
+          style={{ padding: 10, fontSize: 16, borderRadius: 6, border: `1.5px solid ${mainBlue}44`, marginBottom: 16, width: 240, textAlign: "center", background: barBg, color: mainBlue }}
+          disabled={isSearching}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+        <button
+          onClick={handleSearch}
+          disabled={isSearching || !city.trim()}
+          style={{ padding: "10px 28px", fontSize: 17, background: mainBlue, color: "white", border: "none", borderRadius: 7, cursor: isSearching ? "not-allowed" : "pointer", marginBottom: 16, fontWeight: 600, letterSpacing: 0.5 }}
+        >
+          Search
+        </button>
+
+        {isSearching && (
+          <div style={{ width: 240, margin: "18px auto 0 auto", textAlign: "center", }}>
+            <div style={{ height: 28, borderRadius: 14, background: barBg, overflow: "hidden", marginBottom: 10, border: `1.5px solid ${mainBlue}44`, position: "relative" }}>
+              <div style={{ width: `${progress}%`, background: mainBlue, height: "100%", transition: "width 0.025s", display: "flex", alignItems: "center", justifyContent: progress > 15 ? "flex-end" : "center" }}>
+                <span style={{
+                  color: barBg,
+                  fontWeight: 600,
+                  fontSize: 16,
+                  position: "absolute",
+                  left: 0,
+                  width: "100%",
+                  textAlign: "center",
+                  zIndex: 10,
+                  textShadow: `0px 1px 0px ${mainBlue}44`
+                }}>{progress}%</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 16, fontWeight: 500, color: mainBlue, letterSpacing: 0.3 }}>{getProgressText(progress)}</div>
+          </div>
+        )}
+      </div>
+
+      {showModal && (
+        <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(20,33,61,0.15)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ background: white, padding: 34, borderRadius: 13, boxShadow: "0 8px 40px 0 rgba(20,33,61,0.15)", minWidth: 280, textAlign: "center", border: `2px solid ${mainBlue}`, color: mainBlue }}>
+            <div style={{ fontSize: 22, marginBottom: 16, fontWeight: 700, letterSpacing: 0.5 }}>Just look outside</div>
+            <button style={{ padding: "8px 22px", borderRadius: 6, background: mainBlue, color: "#fff", border: "none", fontSize: 16, cursor: "pointer", fontWeight: 600 }} onClick={() => setShowModal(false)}>
+              Close
+            </button>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      )}
     </div>
   );
 }
